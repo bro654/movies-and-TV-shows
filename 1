@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Canva Cinema — Stream Original Shows & Movies</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            cinema: {
+              bg: '#0d0d0f',
+              card: '#16161a',
+              elevated: '#1f1f26',
+              border: '#2a2a33',
+              coral: '#ff4d6d',
+              indigo: '#6366f1',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0d0d0f;
+      color: #f4f4f5;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    /* Hide scrollbar for carousels */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Smooth cinematic fade */
+    .hero-gradient {
+      background: linear-gradient(90deg, #0d0d0f 0%, rgba(13,13,15,0.85) 38%, rgba(13,13,15,0.2) 70%, rgba(13,13,15,0.1) 100%),
+                  linear-gradient(0deg, #0d0d0f 0%, rgba(13,13,15,0.7) 20%, transparent 55%);
+    }
+    .glass-nav {
+      background: rgba(13, 13, 15, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .poster-card {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+    }
+    .poster-card:hover {
+      transform: translateY(-6px) scale(1.02);
+      box-shadow: 0 20px 40px -15px rgba(99, 102, 241, 0.28), 0 0 0 1px rgba(255, 77, 109, 0.4);
+    }
+    .modal-backdrop {
+      background: rgba(7, 7, 10, 0.88);
+      backdrop-filter: blur(10px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cinema-coral selection:text-white">
+
+  <!-- Navbar -->
+  <header id="navbar" class="fixed top-0 inset-x-0 z-40 transition-all duration-300 border-b border-transparent">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <!-- Brand + Nav Links -->
+      <div class="flex items-center gap-6 lg:gap-10">
+        <a href="#home" onclick="setFilter('all')" class="flex items-center gap-2.5 group">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cinema-coral to-cinema-indigo flex items-center justify-center shadow-lg shadow-cinema-coral/25">
+            <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+          </div>
+          <span id="site-title-nav" class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white to-zinc-300 bg-clip-text text-transparent">
+            Canva Cinema
+          </span>
+        </a>
+        <nav class="hidden md:flex items-center gap-1">
+          <button onclick="setFilter('all')" data-nav="all" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-white bg-white/10 transition">Home</button>
+          <button onclick="setFilter('movie')" data-nav="movie" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition">Movies</button>
+          <button onclick="setFilter('show')" data-nav="show" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition">TV Shows</button>
+        </nav>
+      </div>
+
+      <!-- Search + Admin Lock -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="relative w-36 sm:w-56 md:w-64">
+          <svg class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input id="search-input" type="text" placeholder="Search titles..."
+            class="w-full pl-9 pr-3 py-2 rounded-full bg-white/10 border border-white/10 text-sm text-white placeholder-zinc-400 focus:outline-none focus:border-cinema-coral/70 focus:bg-cinema-elevated transition" />
+        </div>
+
+        <button id="admin-nav-btn" onclick="handleAdminButtonClick()" title="Admin Panel"
+          class="flex items-center gap-2 px-3 py-2 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-zinc-300 hover:text-white transition text-sm font-medium">
+          <svg id="admin-lock-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+          <span class="hidden sm:inline" id="admin-nav-label">Admin</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Pills -->
+    <div class="flex md:hidden items-center justify-center gap-2 pb-2.5 px-4">
+      <button onclick="setFilter('all')" data-nav="all" class="nav-btn px-3 py-1.5 rounded-full text-xs font-medium text-white bg-white/10 transition">Home</button>
+      <button onclick="setFilter('movie')" data-nav="movie" class="nav-btn px-3 py-1.5 rounded-full text-xs font-medium text-zinc-300 bg-white/5 transition">Movies</button>
+      <button onclick="setFilter('show')" data-nav="show" class="nav-btn px-3 py-1.5 rounded-full text-xs font-medium text-zinc-300 bg-white/5 transition">TV Shows</button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1">
+    <!-- Hero Featured Banner -->
+    <section id="hero-section" class="relative w-full min-h-[70vh] sm:min-h-[82vh] flex items-end pt-28 pb-14 sm:pb-20 overflow-hidden">
+      <img id="hero-bg" src="https://placehold.co/1600x900/16161a/2a2a33?text=Canva+Cinema" alt="Featured Backdrop"
+        class="absolute inset-0 w-full h-full object-cover object-center opacity-70 scale-105 transition-all duration-700" />
+      <div class="hero-gradient absolute inset-0"></div>
+
+      <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        <div class="max-w-2xl space-y-4 sm:space-y-5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-gradient-to-r from-cinema-coral to-cinema-indigo text-white shadow-lg">
+              Featured Original
+            </span>
+            <span id="hero-meta" class="text-xs sm:text-sm font-medium text-zinc-300"></span>
+          </div>
+          <h1 id="hero-title" class="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-tight drop-shadow-xl">
+            Loading Cinema...
+          </h1>
+          <p id="hero-desc" class="text-sm sm:text-base text-zinc-300 leading-relaxed line-clamp-3 max-w-xl">
+            Watch original movies and TV shows crafted on Canva.
+          </p>
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button id="hero-watch-btn" onclick="playFeatured()"
+              class="px-6 sm:px-8 py-3 sm:py-3.5 rounded-xl bg-gradient-to-r from-cinema-coral to-cinema-indigo hover:brightness-110 text-white font-bold text-sm sm:text-base flex items-center gap-2.5 shadow-xl shadow-cinema-coral/25 transition active:scale-95">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              Watch Now
+            </button>
+            <button id="hero-info-btn" onclick="playFeatured()"
+              class="px-5 py-3 sm:py-3.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-semibold text-sm sm:text-base transition">
+              More Details
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Catalog Sections -->
+    <div id="catalog-container" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-20 space-y-12 pb-20">
+      <!-- Populated dynamically -->
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-cinema-border/60 bg-cinema-bg/90 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-zinc-500">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span id="site-title-footer">Canva Cinema</span>
+        <span>• Stream Originals</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <button onclick="handleAdminButtonClick()" class="hover:text-zinc-300 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+          Admin Access
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Video Player Modal -->
+  <div id="player-modal" onclick="handlePlayerBackdropClick(event)" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-2 sm:p-6">
+    <div id="player-dialog" onclick="event.stopPropagation()" class="relative bg-cinema-card border border-cinema-border rounded-2xl w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden shadow-2xl">
+      <!-- Player Header (pinned above iframe with high z-index) -->
+      <div class="relative z-[80] flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-cinema-border bg-cinema-bg">
+        <div class="min-w-0 pr-4">
+          <h3 id="player-title" class="text-base sm:text-lg font-bold text-white truncate">Title</h3>
+          <p id="player-subtitle" class="text-xs text-zinc-400 truncate"></p>
+        </div>
+        <button id="player-close-btn" type="button" onclick="closePlayer(event)"
+          class="relative z-[90] flex items-center gap-2 px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-900/40 border border-rose-400/50 transition shrink-0 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+          <span>Close</span>
+        </button>
+      </div>
+
+      <!-- Player Body (Scrollable if episodes exist) -->
+      <div class="overflow-y-auto flex-1">
+        <!-- Responsive 16:9 Stage -->
+        <div id="player-stage" class="relative z-10 w-full aspect-video bg-black flex items-center justify-center">
+          <!-- iframe or video injected here -->
+        </div>
+
+        <!-- Info & Episodes -->
+        <div class="p-4 sm:p-6 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div id="player-badges" class="flex flex-wrap items-center gap-2 text-xs"></div>
+          </div>
+          <p id="player-desc" class="text-sm text-zinc-300 leading-relaxed"></p>
+
+          <!-- Episodes Selector (Shown only for TV Shows) -->
+          <div id="player-episodes-section" class="hidden space-y-3 pt-2 border-t border-cinema-border">
+            <h4 class="text-sm font-bold uppercase tracking-wider text-zinc-400">Episodes</h4>
+            <div id="player-episodes-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Access Code Gate Modal -->
+  <div id="admin-gate-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-cinema-card border border-cinema-border rounded-2xl w-full max-w-sm p-6 sm:p-7 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-cinema-coral/20 to-cinema-indigo/20 border border-cinema-coral/30 flex items-center justify-center text-cinema-coral">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+        </div>
+        <button onclick="closeAdminGate()" class="p-1.5 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div>
+        <h3 class="text-xl font-bold text-white">Admin Access</h3>
+        <p class="text-sm text-zinc-400 mt-1">Enter your access code to upload, edit, or manage videos.</p>
+      </div>
+      <form onsubmit="submitAdminCode(event)" class="space-y-4">
+        <div>
+          <input id="admin-code-input" type="password" inputmode="text" placeholder="Enter access code" autocomplete="off"
+            class="w-full px-4 py-3 rounded-xl bg-cinema-bg border border-cinema-border text-white text-center tracking-widest text-lg font-bold focus:outline-none focus:border-cinema-coral transition" />
+          <p id="admin-code-error" class="hidden text-xs text-rose-400 mt-2 text-center font-medium">Incorrect access code. Try again.</p>
+        </div>
+        <button type="submit"
+          class="w-full py-3 rounded-xl bg-gradient-to-r from-cinema-coral to-cinema-indigo hover:brightness-110 text-white font-bold text-sm shadow-lg shadow-cinema-coral/20 transition">
+          Unlock Admin Panel
+        </button>
+      </form>
+      <p class="text-[11px] text-zinc-500 text-center">Default code: <span class="font-mono text-zinc-400">2026</span> (changeable in Settings)</p>
+    </div>
+  </div>
+
+  <!-- Admin Panel Modal -->
+  <div id="admin-panel-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-2 sm:p-5">
+    <div class="bg-cinema-card border border-cinema-border rounded-2xl w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden shadow-2xl">
+      <!-- Top Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-cinema-border bg-cinema-bg/80">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cinema-coral to-cinema-indigo flex items-center justify-center text-white font-bold text-sm">A</div>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white leading-tight">Admin Studio</h2>
+            <p class="text-xs text-zinc-400">Manage your Canva Movies, TV Shows & Settings</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="switchAdminTab('dashboard')" data-tab="dashboard" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-white/10 text-white transition">Catalog</button>
+          <button onclick="openAddVideoForm()" data-tab="form" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-zinc-300 hover:bg-white/5 transition">+ Add Video</button>
+          <button onclick="switchAdminTab('settings')" data-tab="settings" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-zinc-300 hover:bg-white/5 transition">Settings</button>
+          <div class="w-px h-5 bg-cinema-border mx-1"></div>
+          <button onclick="logoutAdmin()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-rose-400 hover:bg-rose-500/10 transition">Lock</button>
+          <button onclick="closeAdminPanel()" class="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Content -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6">
+        <!-- TAB 1: Dashboard -->
+        <div id="admin-tab-dashboard" class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-1 max-w-md">
+              <input id="admin-search" type="text" placeholder="Filter catalog..." oninput="renderAdminTable()"
+                class="w-full px-3.5 py-2 rounded-xl bg-cinema-bg border border-cinema-border text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-cinema-indigo" />
+              <select id="admin-type-filter" onchange="renderAdminTable()"
+                class="px-3 py-2 rounded-xl bg-cinema-bg border border-cinema-border text-sm text-white focus:outline-none">
+                <option value="all">All Types</option>
+                <option value="movie">Movies</option>
+                <option value="show">TV Shows</option>
+              </select>
+            </div>
+            <button onclick="openAddVideoForm()"
+              class="px-4 py-2 rounded-xl bg-gradient-to-r from-cinema-coral to-cinema-indigo hover:brightness-110 text-white text-sm font-bold shadow-lg transition">
+              + Upload / Add New
+            </button>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-cinema-border bg-cinema-bg/40">
+            <table class="w-full text-left text-sm">
+              <thead class="border-b border-cinema-border text-xs uppercase text-zinc-400 bg-cinema-bg/80">
+                <tr>
+                  <th class="py-3 px-4">Title</th>
+                  <th class="py-3 px-3">Type</th>
+                  <th class="py-3 px-3">Year / Genre</th>
+                  <th class="py-3 px-3">Source</th>
+                  <th class="py-3 px-3 text-center">Featured</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-table-body" class="divide-y divide-cinema-border/60">
+                <!-- Rows populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 2: Add / Edit Video Form -->
+        <div id="admin-tab-form" class="hidden max-w-3xl mx-auto">
+          <div class="flex items-center justify-between mb-5">
+            <h3 id="form-heading" class="text-xl font-bold text-white">Add New Video</h3>
+            <button onclick="switchAdminTab('dashboard')" class="text-xs text-zinc-400 hover:text-white transition">← Back to Catalog</button>
+          </div>
+
+          <form id="video-form" onsubmit="saveVideoItem(event)" class="space-y-5">
+            <input type="hidden" id="edit-id" value="" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Title *</label>
+                <input id="f-title" required type="text" placeholder="e.g. Neon Horizon"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-bg border border-cinema-border text-sm text-white focus:outline-none focus:border-cinema-coral" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Type *</label>
+                <select id="f-type" onchange="toggleEpisodesForm()"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-bg border border-cinema-border text-sm text-white focus:outline-none focus:border-cinema-coral">
+                  <option value="movie">Movie</option>
+                  <option value="show">TV Show (Multiple Episodes)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Genre</label>
+                <input id="f-genre" type="text" placeholder="Sci-Fi, Drama, Comedy..."
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-bg border border-cinema-border text-sm text-white focus:outline-none focus:border-cinema-coral" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Release Year</label>
+                <input id="f-year" type="text" placeholder="2026"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-bg border border-cinema-border text-sm text-white focus:outline-none focus:border-cinema-coral" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Duration / Info</label>
+                <input id="f-duration" type="text" placeholder="e.g. 12m or 45m"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-bg border border-cinema-border text-sm text-white focus:outline-none focus:border-cinema-coral" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Description</label>
+              <textarea id="f-desc" rows="3" placeholder="Write a short cinematic synopsis..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-bg border border-cinema-border text-sm text-white focus:outline-none focus:border-cinema-coral"></textarea>
+            </div>
+
+            <!-- Poster / Thumbnail -->
+            <div class="p-4 rounded-xl bg-cinema-bg/60 border border-cinema-border space-y-3">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-zinc-200">Poster / Thumbnail Image</label>
+                <label class="cursor-pointer px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white font-medium transition">
+                  Upload Image
+                  <input id="f-poster-file" type="file" accept="image/*" class="hidden" onchange="handlePosterUpload(event)" />
+                </label>
+              </div>
+              <input id="f-poster" type="text" placeholder="Paste image URL or upload an image file above"
+                class="w-full px-3.5 py-2 rounded-lg bg-cinema-card border border-cinema-border text-sm text-white focus:outline-none focus:border-cinema-indigo" />
+              <div id="poster-preview-wrap" class="hidden">
+                <img id="poster-preview" src="" alt="Preview" class="h-28 rounded-lg object-cover border border-cinema-border" />
+              </div>
+            </div>
+
+            <!-- Movie Video Source -->
+            <div id="movie-source-box" class="p-4 rounded-xl bg-cinema-bg/60 border border-cinema-border space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="text-xs font-semibold text-zinc-200">Video Source (Canva Embed Link, MP4 URL, YouTube, Vimeo, or Upload)</label>
+                <label class="cursor-pointer px-3 py-1 rounded-lg bg-cinema-indigo/20 hover:bg-cinema-indigo/30 text-indigo-300 border border-cinema-indigo/40 text-xs font-medium transition">
+                  Upload Video File
+                  <input id="f-video-file" type="file" accept="video/mp4,video/webm" class="hidden" onchange="handleVideoFileUpload(event, 'f-video-url')" />
+                </label>
+              </div>
+              <input id="f-video-url" type="text" placeholder="Paste Canva Share → Embed code/link, YouTube, Vimeo, or MP4 URL" oninput="handleVideoUrlHint(this.value)"
+                class="w-full px-3.5 py-2.5 rounded-lg bg-cinema-card border border-cinema-border text-sm text-white focus:outline-none focus:border-cinema-coral" />
+              <p id="canva-helper-note" class="text-[11px] text-zinc-400">
+                Tip: In Canva, click <strong class="text-zinc-200">Share → Embed</strong> and paste the full code or URL here. We automatically extract the <code class="text-zinc-200">src</code> URL and add <code class="text-zinc-200">?embed</code> if needed. If a video refuses to connect, make sure it uses Canva's <strong class="text-zinc-200">Embed</strong> link with viewing access enabled.
+              </p>
+            </div>
+
+            <!-- TV Show Episodes Builder -->
+            <div id="episodes-source-box" class="hidden p-4 rounded-xl bg-cinema-bg/60 border border-cinema-border space-y-3">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-zinc-200">Episodes</label>
+                <button type="button" onclick="addEpisodeRow()"
+                  class="px-3 py-1 rounded-lg bg-cinema-coral/20 hover:bg-cinema-coral/30 text-cinema-coral border border-cinema-coral/40 text-xs font-bold transition">
+                  + Add Episode
+                </button>
+              </div>
+              <div id="episodes-builder-list" class="space-y-3"></div>
+            </div>
+
+            <!-- Featured Toggle -->
+            <label class="flex items-center gap-3 p-3.5 rounded-xl bg-cinema-bg/60 border border-cinema-border cursor-pointer">
+              <input id="f-featured" type="checkbox" class="w-4 h-4 accent-cinema-coral rounded" />
+              <div>
+                <div class="text-sm font-semibold text-white">Feature on Home Banner</div>
+                <div class="text-xs text-zinc-400">Showcases this title at the very top of your streaming site.</div>
+              </div>
+            </label>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+              <button type="button" onclick="switchAdminTab('dashboard')"
+                class="px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 text-sm font-semibold transition">Cancel</button>
+              <button type="submit" id="save-video-btn"
+                class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cinema-coral to-cinema-indigo hover:brightness-110 text-white text-sm font-bold shadow-lg transition">
+                Save to Cinema
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- TAB 3: Settings -->
+        <div id="admin-tab-settings" class="hidden max-w-lg mx-auto space-y-6">
+          <div>
+            <h3 class="text-xl font-bold text-white">Platform Settings</h3>
+            <p class="text-sm text-zinc-400 mt-1">Customize your cinema name and Admin Access Code.</p>
+          </div>
+          <form onsubmit="saveSettings(event)" class="space-y-4 p-5 rounded-2xl bg-cinema-bg/60 border border-cinema-border">
+            <div>
+              <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Site Name</label>
+              <input id="s-site-name" type="text" required placeholder="My Canva Cinema"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-card border border-cinema-border text-sm text-white focus:outline-none focus:border-cinema-indigo" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Admin Access Code</label>
+              <input id="s-admin-code" type="text" required placeholder="2026"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-card border border-cinema-border text-sm text-white font-mono tracking-wider focus:outline-none focus:border-cinema-coral" />
+              <p class="text-[11px] text-zinc-500 mt-1.5">Anyone with this code can open the Admin Studio and edit videos.</p>
+            </div>
+            <button type="submit"
+              class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cinema-coral to-cinema-indigo hover:brightness-110 text-white text-sm font-bold shadow-lg transition">
+              Save Settings
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-[60] hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-cinema-card border border-cinema-border rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-4">
+      <h3 class="text-lg font-bold text-white">Confirm Delete</h3>
+      <p id="confirm-msg" class="text-sm text-zinc-300">Are you sure you want to delete this item?</p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeConfirm()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm text-zinc-200 font-medium transition">Cancel</button>
+        <button type="button" id="confirm-yes-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-sm text-white font-bold transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[100] hidden flex items-center gap-2.5 px-4 py-3 rounded-xl bg-cinema-elevated border border-cinema-border shadow-2xl text-sm text-white font-medium">
+    <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'canva-cinema-app';
+    let db = null;
+    let currentUser = null;
+    let catalog = [];
+    let settings = { siteName: 'Canva Cinema', adminCode: '2026' };
+    let currentFilter = 'all';
+    let searchQuery = '';
+    let isAdminUnlocked = false;
+    let pendingDeleteId = null;
+
+    const DEMO_ITEMS = [
+      {
+        id: 'demo-neon-horizon',
+        title: 'Neon Horizon',
+        type: 'movie',
+        genre: 'Sci-Fi',
+        year: '2026',
+        duration: '12m',
+        description: 'A sample Canva movie showcase. Click the Admin lock icon in the top-right corner and enter code 2026 to replace this with your own Canva embed link.',
+        poster: 'https://placehold.co/1280x720/1e1b4b/f4f4f5?text=Neon+Horizon',
+        videoUrl: '',
+        featured: true,
+        episodes: [],
+        createdAt: Date.now()
+      }
+    ];
+
+    // Convert any Canva / YouTube / Vimeo / MP4 link into a proper embed URL or video type
+    function resolveVideoSource(url) {
+      if (!url) return { kind: 'empty', src: '' };
+      let trimmed = url.trim();
+
+      // If user pasted an entire <iframe> tag, extract src
+      if (trimmed.toLowerCase().includes('<iframe')) {
+        const match = trimmed.match(/src=["']([^"']+)["']/i);
+        if (match && match[1]) trimmed = match[1].trim();
+      }
+
+      // Canva links -> normalize /view or /watch to end with ?embed
+      if (trimmed.includes('canva.com')) {
+        let embedUrl = trimmed;
+        if (!embedUrl.includes('embed')) {
+          if (embedUrl.includes('/view')) {
+            embedUrl = embedUrl.replace(/\/view(\?.*)?$/i, (m, q) => `/view${q ? q + '&embed' : '?embed'}`);
+          } else if (embedUrl.includes('/watch')) {
+            embedUrl = embedUrl.replace(/\/watch(\?.*)?$/i, (m, q) => `/watch${q ? q + '&embed' : '?embed'}`);
+          } else if (embedUrl.includes('?')) {
+            embedUrl += '&embed';
+          } else {
+            embedUrl += '?embed';
+          }
+        }
+        return { kind: 'iframe', src: embedUrl };
+      }
+
+      // YouTube links
+      const ytMatch = trimmed.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      if (ytMatch && ytMatch[1]) {
+        return { kind: 'iframe', src: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0` };
+      }
+
+      // Vimeo links
+      const vimeoMatch = trimmed.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+      if (vimeoMatch && vimeoMatch[1]) {
+        return { kind: 'iframe', src: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1` };
+      }
+
+      // Direct video file (mp4/webm/data url)
+      if (trimmed.startsWith('data:video/') || /\.(mp4|webm|ogg)(\?.*)?$/i.test(trimmed)) {
+        return { kind: 'video', src: trimmed };
+      }
+
+      // Fallback iframe for other embed links
+      return { kind: 'iframe', src: trimmed };
+    }
+
+    // Helper note when pasting Canva links in the Admin Form
+    window.handleVideoUrlHint = function(val) {
+      const note = document.getElementById('canva-helper-note');
+      if (!note) return;
+      if (val && val.includes('canva.com')) {
+        if (val.toLowerCase().includes('<iframe')) {
+          note.innerHTML = `<span class="text-emerald-400 font-medium">✓ Canva iframe detected!</span> We'll automatically extract the embed URL when you save.`;
+        } else if (!val.includes('embed')) {
+          note.innerHTML = `<span class="text-amber-300 font-medium">Note:</span> Regular Canva links don't always play inside websites. We'll auto-add <code class="text-white">?embed</code>, or use Canva's <strong>Share → Embed</strong> link if it refuses to connect.`;
+        } else {
+          note.innerHTML = `<span class="text-emerald-400 font-medium">✓ Canva embed link ready!</span>`;
+        }
+      } else {
+        note.innerHTML = `Tip: In Canva, click <strong class="text-zinc-200">Share → Embed</strong> and paste the full code or URL here. We automatically extract the <code class="text-zinc-200">src</code> URL and add <code class="text-zinc-200">?embed</code> if needed. If a video refuses to connect, make sure it uses Canva's <strong class="text-zinc-200">Embed</strong> link with viewing access enabled.`;
+      }
+    };
+
+    // Normalize URL on save (extracts iframe src and adds ?embed to Canva /view or /watch links)
+    function normalizeStoredUrl(raw) {
+      if (!raw) return '';
+      let trimmed = raw.trim();
+      if (trimmed.toLowerCase().includes('<iframe')) {
+        const match = trimmed.match(/src=["']([^"']+)["']/i);
+        if (match && match[1]) trimmed = match[1].trim();
+      }
+      if (trimmed.includes('canva.com') && !trimmed.includes('embed')) {
+        if (trimmed.includes('/view')) {
+          trimmed = trimmed.replace(/\/view(\?.*)?$/i, (m, q) => `/view${q ? q + '&embed' : '?embed'}`);
+        } else if (trimmed.includes('/watch')) {
+          trimmed = trimmed.replace(/\/watch(\?.*)?$/i, (m, q) => `/watch${q ? q + '&embed' : '?embed'}`);
+        } else {
+          trimmed += trimmed.includes('?') ? '&embed' : '?embed';
+        }
+      }
+      return trimmed;
+    }
+
+    // Toast Helper
+    window.showToast = function(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const dot = document.getElementById('toast-dot');
+      document.getElementById('toast-msg').textContent = msg;
+      dot.className = `w-2.5 h-2.5 rounded-full ${isError ? 'bg-rose-500' : 'bg-emerald-400'}`;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    };
+
+    function getSourceBadge(item) {
+      const url = item.type === 'show'
+        ? (item.episodes?.[0]?.videoUrl || '')
+        : (item.videoUrl || '');
+      if (url.includes('canva.com') || url.toLowerCase().includes('canva')) return 'Canva';
+      if (url.includes('youtube.com') || url.includes('youtu.be')) return 'YouTube';
+      if (url.startsWith('data:video/')) return 'Upload';
+      if (/\.(mp4|webm)/i.test(url)) return 'MP4';
+      return item.type === 'show' ? 'Series' : 'Video';
+    }
+
+    // Initialize Firebase + Listeners
+    async function initApp() {
+      try {
+        if (typeof __firebase_config !== 'undefined') {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          db = getFirestore(app);
+          const auth = getAuth(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+          currentUser = auth.currentUser;
+
+          if (currentUser) {
+            const catalogCol = collection(db, 'artifacts', appId, 'public', 'data', 'videos');
+            onSnapshot(catalogCol, (snap) => {
+              if (snap.empty) {
+                catalog = [...DEMO_ITEMS];
+                // Seed demo items so they persist and can be edited/deleted
+                DEMO_ITEMS.forEach(item => {
+                  setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'videos', item.id), item).catch(() => {});
+                });
+              } else {
+                catalog = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                  .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+              }
+              renderAll();
+            }, (err) => {
+              console.error("Catalog sync error:", err);
+              catalog = [...DEMO_ITEMS];
+              renderAll();
+            });
+
+            const settingsDoc = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'general');
+            onSnapshot(settingsDoc, (snap) => {
+              if (snap.exists()) {
+                settings = { ...settings, ...snap.data() };
+              }
+              applySettingsToUI();
+            }, (err) => console.error("Settings sync error:", err));
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn("Running in local demo mode:", e);
+      }
+
+      // Fallback if no cloud config
+      catalog = [...DEMO_ITEMS];
+      renderAll();
+    }
+
+    function applySettingsToUI() {
+      const name = settings.siteName || 'Canva Cinema';
+      document.title = `${name} — Stream Original Shows & Movies`;
+      document.getElementById('site-title-nav').textContent = name;
+      document.getElementById('site-title-footer').textContent = name;
+    }
+
+    function renderAll() {
+      applySettingsToUI();
+      renderHero();
+      renderCatalog();
+      if (isAdminUnlocked) renderAdminTable();
+    }
+
+    function getFeaturedItem() {
+      return catalog.find(i => i.featured) || catalog[0] || null;
+    }
+
+    function renderHero() {
+      const item = getFeaturedItem();
+      if (!item) {
+        document.getElementById('hero-title').textContent = 'Your Cinema is Ready';
+        document.getElementById('hero-desc').textContent = 'Click the Admin lock icon in the top-right corner to upload your first Canva movie or TV show.';
+        document.getElementById('hero-meta').textContent = '';
+        return;
+      }
+      document.getElementById('hero-bg').src = item.poster || 'https://placehold.co/1600x900/16161a/2a2a33?text=Canva+Cinema';
+      document.getElementById('hero-title').textContent = item.title;
+      document.getElementById('hero-desc').textContent = item.description || 'Original release streaming now.';
+      const epCount = item.type === 'show' ? `${item.episodes?.length || 0} Episodes` : (item.duration || 'Movie');
+      document.getElementById('hero-meta').textContent = [item.year, item.genre, epCount].filter(Boolean).join(' • ');
+    }
+
+    window.playFeatured = function() {
+      const item = getFeaturedItem();
+      if (item) openPlayer(item.id);
+    };
+
+    window.setFilter = function(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === filter;
+        btn.className = active
+          ? 'nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-white bg-white/10 transition'
+          : 'nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition';
+      });
+      renderCatalog();
+    };
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      searchQuery = e.target.value.toLowerCase().trim();
+      renderCatalog();
+    });
+
+    function createCardHTML(item) {
+      const epLabel = item.type === 'show' ? `${item.episodes?.length || 0} eps` : (item.duration || 'Movie');
+      const fallback = `https://placehold.co/640x360/1f1f26/71717a?text=${encodeURIComponent(item.title || 'Video')}`;
+      return `
+        <button onclick="openPlayer('${item.id}')" class="poster-card text-left group relative flex flex-col bg-cinema-card border border-cinema-border/70 rounded-2xl overflow-hidden w-full">
+          <div class="relative aspect-video w-full overflow-hidden bg-cinema-elevated">
+            <img src="${item.poster || fallback}" onerror="this.src='${fallback}'" alt="${item.title}"
+              class="w-full h-full object-cover transition duration-500 group-hover:scale-105" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent opacity-80 group-hover:opacity-100 transition"></div>
+            <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-black/70 text-white border border-white/15 backdrop-blur">
+                ${item.type === 'show' ? 'TV Show' : 'Movie'}
+              </span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-cinema-indigo/80 text-white">
+                ${getSourceBadge(item)}
+              </span>
+            </div>
+            <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+              <div class="w-12 h-12 rounded-full bg-cinema-coral text-white flex items-center justify-center shadow-xl">
+                <svg class="w-6 h-6 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="p-3.5 space-y-1">
+            <h3 class="text-sm sm:text-base font-bold text-white truncate group-hover:text-cinema-coral transition">${item.title}</h3>
+            <p class="text-xs text-zinc-400 truncate">${[item.genre, item.year, epLabel].filter(Boolean).join(' • ')}</p>
+          </div>
+        </button>
+      `;
+    }
+
+    function renderCatalog() {
+      const container = document.getElementById('catalog-container');
+      let filtered = catalog.filter(item => {
+        const matchesType = currentFilter === 'all' || item.type === currentFilter;
+        const matchesSearch = !searchQuery ||
+          (item.title || '').toLowerCase().includes(searchQuery) ||
+          (item.genre || '').toLowerCase().includes(searchQuery) ||
+          (item.description || '').toLowerCase().includes(searchQuery);
+        return matchesType && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-20 bg-cinema-card/50 border border-cinema-border rounded-2xl">
+            <p class="text-zinc-300 font-semibold text-lg">No titles found</p>
+            <p class="text-zinc-500 text-sm mt-1">Try a different search or upload a video from the Admin Panel.</p>
+          </div>`;
+        return;
+      }
+
+      if (currentFilter !== 'all' || searchQuery) {
+        const heading = searchQuery ? `Search Results for "${searchQuery}"` : (currentFilter === 'movie' ? 'Movies' : 'TV Shows');
+        container.innerHTML = `
+          <section class="space-y-4">
+            <h2 class="text-xl sm:text-2xl font-bold text-white">${heading}</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              ${filtered.map(createCardHTML).join('')}
+            </div>
+          </section>`;
+        return;
+      }
+
+      const movies = catalog.filter(i => i.type === 'movie');
+      const shows = catalog.filter(i => i.type === 'show');
+      let html = '';
+
+      html += `
+        <section class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xl sm:text-2xl font-bold text-white">Recently Added</h2>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            ${catalog.slice(0, 8).map(createCardHTML).join('')}
+          </div>
+        </section>`;
+
+      if (movies.length > 0) {
+        html += `
+          <section class="space-y-4">
+            <h2 class="text-xl sm:text-2xl font-bold text-white">Movies</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              ${movies.map(createCardHTML).join('')}
+            </div>
+          </section>`;
+      }
+
+      if (shows.length > 0) {
+        html += `
+          <section class="space-y-4">
+            <h2 class="text-xl sm:text-2xl font-bold text-white">TV Shows</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              ${shows.map(createCardHTML).join('')}
+            </div>
+          </section>`;
+      }
+
+      container.innerHTML = html;
+    }
+
+    // Video Player Modal
+    window.openPlayer = function(id, epIndex = 0) {
+      const item = catalog.find(i => i.id === id);
+      if (!item) return;
+
+      document.getElementById('player-title').textContent = item.title;
+      document.getElementById('player-desc').textContent = item.description || '';
+
+      const badges = [item.type === 'show' ? 'TV Show' : 'Movie', item.genre, item.year, item.duration].filter(Boolean);
+      document.getElementById('player-badges').innerHTML = badges.map(b =>
+        `<span class="px-2.5 py-1 rounded-full bg-white/10 text-zinc-200 font-medium">${b}</span>`
+      ).join('');
+
+      let activeUrl = item.videoUrl;
+      let subtitle = [item.genre, item.year].filter(Boolean).join(' • ');
+
+      const epSection = document.getElementById('player-episodes-section');
+      const epList = document.getElementById('player-episodes-list');
+
+      if (item.type === 'show' && item.episodes && item.episodes.length > 0) {
+        const ep = item.episodes[epIndex] || item.episodes[0];
+        activeUrl = ep.videoUrl;
+        subtitle = `Episode ${ep.number || epIndex + 1}: ${ep.title}`;
+        epSection.classList.remove('hidden');
+        epList.innerHTML = item.episodes.map((e, idx) => `
+          <button onclick="openPlayer('${item.id}', ${idx})"
+            class="text-left p-3 rounded-xl border transition ${idx === epIndex ? 'bg-cinema-coral/15 border-cinema-coral text-white' : 'bg-cinema-bg border-cinema-border text-zinc-300 hover:border-zinc-500'}">
+            <div class="text-[11px] font-bold uppercase tracking-wider ${idx === epIndex ? 'text-cinema-coral' : 'text-zinc-500'}">Episode ${e.number || idx + 1}</div>
+            <div class="text-sm font-semibold truncate mt-0.5">${e.title || 'Untitled Episode'}</div>
+          </button>
+        `).join('');
+      } else {
+        epSection.classList.add('hidden');
+      }
+
+      document.getElementById('player-subtitle').textContent = subtitle;
+      const stage = document.getElementById('player-stage');
+      // Always clear previous media before mounting new one
+      stage.innerHTML = '';
+      const resolved = resolveVideoSource(activeUrl);
+
+      if (resolved.kind === 'iframe') {
+        stage.innerHTML = `<iframe src="${resolved.src}" class="w-full h-full border-0" allowfullscreen allow="autoplay; fullscreen; picture-in-picture"></iframe>`;
+      } else if (resolved.kind === 'video') {
+        stage.innerHTML = `<video src="${resolved.src}" controls autoplay playsinline class="w-full h-full bg-black"></video>`;
+      } else {
+        stage.innerHTML = `<div class="text-zinc-400 text-sm p-6 text-center">No video source has been added yet. Open the Admin Panel to paste a Canva link or upload a video.</div>`;
+      }
+
+      document.getElementById('player-modal').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    };
+
+    window.handlePlayerBackdropClick = function(event) {
+      if (event && event.target && event.target.id === 'player-modal') {
+        closePlayer(event);
+      }
+    };
+
+    window.closePlayer = function(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      const modal = document.getElementById('player-modal');
+      const stage = document.getElementById('player-stage');
+      // Explicitly clear iframe/video src and remove from DOM so audio/video stops immediately
+      if (stage) {
+        stage.querySelectorAll('iframe').forEach(frame => {
+          frame.src = 'about:blank';
+          frame.remove();
+        });
+        stage.querySelectorAll('video').forEach(vid => {
+          vid.pause();
+          vid.removeAttribute('src');
+          vid.load();
+          vid.remove();
+        });
+        stage.innerHTML = '';
+      }
+      if (modal) modal.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    };
+
+    // Close player on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const playerModal = document.getElementById('player-modal');
+        if (playerModal && !playerModal.classList.contains('hidden')) {
+          closePlayer(e);
+        }
+      }
+    });
+
+    // Admin Gate & Panel
+    window.handleAdminButtonClick = function(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      // Ensure any active video player is stopped when entering Admin
+      closePlayer();
+      if (isAdminUnlocked) {
+        openAdminPanel();
+      } else {
+        document.getElementById('admin-code-input').value = '';
+        document.getElementById('admin-code-error').classList.add('hidden');
+        document.getElementById('admin-gate-modal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('admin-code-input').focus(), 100);
+      }
+    };
+
+    window.closeAdminGate = function() {
+      document.getElementById('admin-gate-modal').classList.add('hidden');
+    };
+
+    window.submitAdminCode = function(e) {
+      e.preventDefault();
+      const input = document.getElementById('admin-code-input').value.trim();
+      const expected = String(settings.adminCode || '2026').trim();
+      if (input === expected) {
+        isAdminUnlocked = true;
+        document.getElementById('admin-nav-label').textContent = 'Studio';
+        closeAdminGate();
+        openAdminPanel();
+        showToast('Admin Studio unlocked');
+      } else {
+        document.getElementById('admin-code-error').classList.remove('hidden');
+      }
+    };
+
+    window.logoutAdmin = function() {
+      isAdminUnlocked = false;
+      document.getElementById('admin-nav-label').textContent = 'Admin';
+      closeAdminPanel();
+      showToast('Admin mode locked');
+    };
+
+    window.openAdminPanel = function() {
+      document.getElementById('admin-panel-modal').classList.remove('hidden');
+      switchAdminTab('dashboard');
+      renderAdminTable();
+      document.getElementById('s-site-name').value = settings.siteName || 'Canva Cinema';
+      document.getElementById('s-admin-code').value = settings.adminCode || '2026';
+    };
+
+    window.closeAdminPanel = function() {
+      document.getElementById('admin-panel-modal').classList.add('hidden');
+    };
+
+    window.switchAdminTab = function(tab) {
+      ['dashboard', 'form', 'settings'].forEach(t => {
+        document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'admin-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-white/10 text-white transition'
+          : 'admin-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-zinc-300 hover:bg-white/5 transition';
+      });
+    };
+
+    window.renderAdminTable = function() {
+      const q = (document.getElementById('admin-search').value || '').toLowerCase();
+      const typeF = document.getElementById('admin-type-filter').value;
+      const rows = catalog.filter(item => {
+        const mt = typeF === 'all' || item.type === typeF;
+        const mq = !q || (item.title || '').toLowerCase().includes(q) || (item.genre || '').toLowerCase().includes(q);
+        return mt && mq;
+      });
+
+      const tbody = document.getElementById('admin-table-body');
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-zinc-500">No videos match your filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(item => `
+        <tr class="hover:bg-white/[0.03] transition">
+          <td class="py-3 px-4 font-semibold text-white">
+            <div class="flex items-center gap-3">
+              <img src="${item.poster || 'https://placehold.co/120x68/1f1f26/71717a?text=?'}" class="w-14 h-8 rounded object-cover border border-cinema-border shrink-0" />
+              <span class="truncate max-w-[180px]">${item.title}</span>
+            </div>
+          </td>
+          <td class="py-3 px-3 text-zinc-300 capitalize">${item.type === 'show' ? 'TV Show' : 'Movie'}</td>
+          <td class="py-3 px-3 text-zinc-400 text-xs">${[item.year, item.genre].filter(Boolean).join(' • ') || '—'}</td>
+          <td class="py-3 px-3"><span class="px-2 py-0.5 rounded bg-cinema-indigo/20 text-indigo-300 text-xs font-medium">${getSourceBadge(item)}</span></td>
+          <td class="py-3 px-3 text-center">
+            <button onclick="toggleFeatured('${item.id}')" title="Toggle Featured"
+              class="px-2.5 py-1 rounded-full text-xs font-bold transition ${item.featured ? 'bg-cinema-coral/20 text-cinema-coral border border-cinema-coral/40' : 'bg-white/5 text-zinc-500 hover:text-white'}">
+              ${item.featured ? '★ Featured' : 'Set'}
+            </button>
+          </td>
+          <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+            <button type="button" onclick="event.stopPropagation(); event.preventDefault(); editVideoItem('${item.id}', event);" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-white transition">Edit</button>
+            <button type="button" onclick="event.stopPropagation(); event.preventDefault(); askDelete('${item.id}', '${item.title.replace(/'/g, "\\'")}', event);" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-xs font-medium text-rose-400 transition">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    };
+
+    window.openAddVideoForm = function() {
+      closePlayer();
+      document.getElementById('video-form').reset();
+      document.getElementById('edit-id').value = '';
+      document.getElementById('form-heading').textContent = 'Add New Video';
+      document.getElementById('poster-preview-wrap').classList.add('hidden');
+      document.getElementById('episodes-builder-list').innerHTML = '';
+      handleVideoUrlHint('');
+      toggleEpisodesForm();
+      switchAdminTab('form');
+    };
+
+    window.editVideoItem = function(id, event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      closePlayer();
+      const item = catalog.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('edit-id').value = item.id;
+      document.getElementById('form-heading').textContent = `Edit: ${item.title}`;
+      document.getElementById('f-title').value = item.title || '';
+      document.getElementById('f-type').value = item.type || 'movie';
+      document.getElementById('f-genre').value = item.genre || '';
+      document.getElementById('f-year').value = item.year || '';
+      document.getElementById('f-duration').value = item.duration || '';
+      document.getElementById('f-desc').value = item.description || '';
+      document.getElementById('f-poster').value = item.poster || '';
+      document.getElementById('f-video-url').value = item.videoUrl || '';
+      document.getElementById('f-featured').checked = !!item.featured;
+      handleVideoUrlHint(item.videoUrl || '');
+      document.getElementById('episodes-builder-list').innerHTML = '';
+      if (item.type === 'show' && item.episodes) {
+        item.episodes.forEach(ep => addEpisodeRow(ep));
+      }
+      toggleEpisodesForm();
+      switchAdminTab('form');
+    };
+
+    window.toggleEpisodesForm = function() {
+      const isShow = document.getElementById('f-type').value === 'show';
+      document.getElementById('movie-source-box').classList.toggle('hidden', isShow);
+      document.getElementById('episodes-source-box').classList.toggle('hidden', !isShow);
+      if (isShow && document.getElementById('episodes-builder-list').children.length === 0) {
+        addEpisodeRow({ number: 1, title: '', videoUrl: '' });
+      }
+    };
+
+    window.addEpisodeRow = function(ep = null) {
+      const list = document.getElementById('episodes-builder-list');
+      const nextNum = ep?.number || list.children.length + 1;
+      const row = document.createElement('div');
+      row.className = 'ep-row grid grid-cols-1 sm:grid-cols-12 gap-2 p-3 rounded-xl bg-cinema-card border border-cinema-border items-center';
+      row.innerHTML = `
+        <input type="number" min="1" value="${nextNum}" placeholder="#" class="ep-num sm:col-span-2 px-2.5 py-2 rounded-lg bg-cinema-bg border border-cinema-border text-sm text-white" />
+        <input type="text" value="${ep?.title || ''}" placeholder="Episode Title" class="ep-title sm:col-span-4 px-2.5 py-2 rounded-lg bg-cinema-bg border border-cinema-border text-sm text-white" />
+        <input type="text" value="${ep?.videoUrl || ''}" placeholder="Canva link or MP4 URL" class="ep-url sm:col-span-5 px-2.5 py-2 rounded-lg bg-cinema-bg border border-cinema-border text-sm text-white" />
+        <button type="button" onclick="this.parentElement.remove()" class="sm:col-span-1 py-2 text-rose-400 hover:bg-rose-500/10 rounded-lg text-xs font-bold">✕</button>
+      `;
+      list.appendChild(row);
+    };
+
+    window.handlePosterUpload = function(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          // Resize and compress the image so it fits easily in cloud storage
+          const maxWidth = 1280;
+          const maxHeight = 720;
+          let { width, height } = img;
+          if (width > maxWidth || height > maxHeight) {
+            const ratio = Math.min(maxWidth / width, maxHeight / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          // Export as compressed JPEG
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          document.getElementById('f-poster').value = dataUrl;
+          document.getElementById('poster-preview').src = dataUrl;
+          document.getElementById('poster-preview-wrap').classList.remove('hidden');
+          showToast('Banner image ready!');
+          e.target.value = '';
+        };
+        img.onerror = () => {
+          showToast('Could not read that image file. Try a JPG or PNG.', true);
+          e.target.value = '';
+        };
+        img.src = ev.target.result;
+      };
+      reader.onerror = () => {
+        showToast('Failed to load image file.', true);
+        e.target.value = '';
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.handleVideoFileUpload = function(e, targetInputId) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 700 * 1024) {
+        showToast('Video exceeds 700KB cloud limit — please paste a Canva Embed/Share link or direct MP4 URL instead.', true);
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById(targetInputId).value = reader.result;
+        showToast('Video file attached!');
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.saveVideoItem = async function(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-id').value || `vid-${Date.now()}`;
+      const type = document.getElementById('f-type').value;
+      const featured = document.getElementById('f-featured').checked;
+
+      let episodes = [];
+      if (type === 'show') {
+        document.querySelectorAll('#episodes-builder-list .ep-row').forEach((row, idx) => {
+          const title = row.querySelector('.ep-title').value.trim();
+          const videoUrl = normalizeStoredUrl(row.querySelector('.ep-url').value.trim());
+          const number = parseInt(row.querySelector('.ep-num').value, 10) || idx + 1;
+          if (title || videoUrl) episodes.push({ number, title: title || `Episode ${number}`, videoUrl });
+        });
+        episodes.sort((a, b) => a.number - b.number);
+      }
+
+      const item = {
+        id,
+        title: document.getElementById('f-title').value.trim(),
+        type,
+        genre: document.getElementById('f-genre').value.trim(),
+        year: document.getElementById('f-year').value.trim() || '2026',
+        duration: document.getElementById('f-duration').value.trim(),
+        description: document.getElementById('f-desc').value.trim(),
+        poster: document.getElementById('f-poster').value.trim(),
+        videoUrl: type === 'movie' ? normalizeStoredUrl(document.getElementById('f-video-url').value.trim()) : '',
+        featured,
+        episodes,
+        createdAt: catalog.find(i => i.id === id)?.createdAt || Date.now()
+      };
+
+      try {
+        if (db && currentUser) {
+          if (featured) {
+            for (const existing of catalog) {
+              if (existing.id !== id && existing.featured) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'videos', existing.id), { ...existing, featured: false });
+              }
+            }
+          }
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'videos', id), item);
+        } else {
+          if (featured) catalog.forEach(c => c.featured = false);
+          const idx = catalog.findIndex(i => i.id === id);
+          if (idx >= 0) catalog[idx] = item; else catalog.unshift(item);
+          renderAll();
+        }
+        showToast('Saved to cinema!');
+        switchAdminTab('dashboard');
+      } catch (err) {
+        console.error(err);
+        showToast('Could not save item (file may be too large). Use a Canva link instead.', true);
+      }
+    };
+
+    window.toggleFeatured = async function(id) {
+      try {
+        if (db && currentUser) {
+          for (const item of catalog) {
+            const shouldFeature = item.id === id;
+            if (Boolean(item.featured) !== shouldFeature) {
+              await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'videos', item.id), { ...item, featured: shouldFeature });
+            }
+          }
+        } else {
+          catalog.forEach(i => i.featured = (i.id === id));
+          renderAll();
+        }
+        showToast('Featured banner updated');
+      } catch (err) {
+        showToast('Error updating featured item', true);
+      }
+    };
+
+    window.askDelete = function(id, title, event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      pendingDeleteId = id;
+      document.getElementById('confirm-msg').textContent = `Permanently delete "${title}"?`;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    };
+
+    window.closeConfirm = function() {
+      pendingDeleteId = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    };
+
+    document.getElementById('confirm-yes-btn').addEventListener('click', async () => {
+      if (!pendingDeleteId) return;
+      const id = pendingDeleteId;
+      closeConfirm();
+      try {
+        if (db && currentUser) {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'videos', id));
+        } else {
+          catalog = catalog.filter(i => i.id !== id);
+          renderAll();
+        }
+        showToast('Deleted from catalog');
+      } catch (err) {
+        showToast('Error deleting item', true);
+      }
+    });
+
+    window.saveSettings = async function(e) {
+      e.preventDefault();
+      const newSettings = {
+        siteName: document.getElementById('s-site-name').value.trim() || 'Canva Cinema',
+        adminCode: document.getElementById('s-admin-code').value.trim() || '2026'
+      };
+      try {
+        if (db && currentUser) {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'general'), newSettings);
+        } else {
+          settings = newSettings;
+          applySettingsToUI();
+        }
+        showToast('Settings saved!');
+      } catch (err) {
+        showToast('Error saving settings', true);
+      }
+    };
+
+    // Navbar scroll glass effect
+    window.addEventListener('scroll', () => {
+      const nav = document.getElementById('navbar');
+      if (window.scrollY > 30) {
+        nav.classList.add('glass-nav', 'border-cinema-border/60');
+      } else {
+        nav.classList.remove('glass-nav', 'border-cinema-border/60');
+      }
+    });
+
+    initApp();
+  </script>
+</body>
+</html>
